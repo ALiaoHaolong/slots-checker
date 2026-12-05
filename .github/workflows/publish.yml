@@ -1,0 +1,32 @@
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ github.event.release.tag_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download "${{ github.event.release.tag_name }}" --dir . --pattern '*.jar' --clobber
+      - run: ./gradlew --console=plain validate-1.18 validate-1.19 validate-1.21.11 validate-26.1 validate-26.2
+      - run: ./gradlew --console=plain publish-1.18 publish-1.19 publish-1.21.11 publish-26.1 publish-26.2 -x validate-1.18 -x validate-1.19 -x validate-1.21.11 -x validate-26.1 -x validate-26.2
