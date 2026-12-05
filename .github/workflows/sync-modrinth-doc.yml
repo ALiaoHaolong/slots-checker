@@ -1,17 +1,17 @@
-name: Sync Modrinth Body
+name: Sync Modrinth Doc
 
 on:
   push:
     branches: [master]
     paths:
-      - '.github/workflows/sync-modrinth-body.yml'
+      - '.github/workflows/sync-modrinth-doc.yml'
       - 'Modrinth.md'
 
   # 允许从 Actions 选项卡手动运行此工作流程
   workflow_dispatch:
 
 concurrency:
-  group: sync-modrinth-body
+  group: sync-modrinth-doc
   cancel-in-progress: false
 
 jobs:
@@ -28,4 +28,4 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - run: ./gradlew modrinthSyncBody --console=plain
+      - run: ./gradlew sync-modrinthDoc --console=plain

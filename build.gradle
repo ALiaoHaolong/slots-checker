@@ -1,11 +1,11 @@
 plugins {
-    id 'io.github.aliaohaolong.mc-mod-dispatcher' version '2.0.0'
+    id 'io.github.aliaohaolong.mc-mod-dispatcher' version '2.1.0'
 }
 
-modrinth {
+mcmod {
     projectId = project.modrinth_id
-    versionName = provider { "${project.mod_name} ${project.mod_version} for Fabric ${modrinth.currentFirstVersion}" }
-    versionNumber = provider { "fabric-${project.mod_version}-mc${modrinth.currentFirstVersion}" }
+    versionName = provider { "${project.mod_name} ${project.mod_version} for Fabric ${mcmod.currentFirstVersion}" }
+    versionNumber = provider { "fabric-${project.mod_version}-mc${mcmod.currentFirstVersion}" }
     changelog = providers.fileContents(layout.projectDirectory.file("docs/en/changelogs/${project.mod_version}.md")).asText.map {it.lines().toList().drop(4).join("\n").trim() }
     dependencies {
         required "fabric-api"
@@ -20,9 +20,9 @@ modrinth {
         gameVersions "26.2", "26.3"
     }
     loaders = [ "fabric" ]
-    primaryFile = provider { layout.projectDirectory.file("${project.mod_id}-fabric-${project.mod_version}-mc${modrinth.currentFirstVersion}.jar") }
+    primaryFile = provider { layout.projectDirectory.file("${project.mod_id}-fabric-${project.mod_version}-mc${mcmod.currentFirstVersion}.jar") }
     additionalFiles {
-        sourcesJar provider { layout.projectDirectory.file("${project.mod_id}-fabric-${project.mod_version}-mc${modrinth.currentFirstVersion}-sources.jar") }
+        sourcesJar provider { layout.projectDirectory.file("${project.mod_id}-fabric-${project.mod_version}-mc${mcmod.currentFirstVersion}-sources.jar") }
     }
-    syncBodyFrom = providers.fileContents(layout.projectDirectory.file("Modrinth.md")).asText
+    modrinthDoc = providers.fileContents(layout.projectDirectory.file("Modrinth.md")).asText
 }
