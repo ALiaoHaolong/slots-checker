@@ -18,6 +18,7 @@ mcmod {
         gameVersions "1.21.11"
         gameVersions "26.1", "26.1.1", "26.1.2"
         gameVersions "26.2", "26.3"
+        gameVersions "26.4"
     }
     loaders = [ "fabric" ]
     primaryFile = provider { layout.projectDirectory.file("${project.mod_id}-fabric-${project.mod_version}-mc${mcmod.currentFirstVersion}.jar") }
