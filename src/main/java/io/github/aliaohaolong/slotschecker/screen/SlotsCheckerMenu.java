@@ -79,7 +79,7 @@ public class SlotsCheckerMenu extends ChestMenu {
                 int y = 18 + i * 18;
                 if (index < size) {
                     // 正常使用的 Slot
-                    this.addSlot(new Slot(container, index, x, y) {
+                    this.addSlot(new Slot(container, index, x, y, Slot.Section.CONTAINER) {
                         @Override
                         public @NonNull ItemStack getItem() {
                             return pauseInteraction() ? new ItemStack(Items.BARRIER) : super.getItem();
@@ -107,7 +107,7 @@ public class SlotsCheckerMenu extends ChestMenu {
                     });
                 } else {
                     // 未使用的 Slot
-                    this.addSlot(new Slot(container, index, x, y) {
+                    this.addSlot(new Slot(container, index, x, y, Slot.Section.CONTAINER) {
                         @Override
                         public boolean mayPlace(final @NonNull ItemStack stack) {
                             return false; // 禁止插入

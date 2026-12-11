@@ -23,6 +23,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.commands.Commands;
@@ -46,8 +47,8 @@ public class SlotsChecker implements ModInitializer {
 
     public static final String MOD_ID = "slots-checker";
 
-    private static final PermissionCheck PERMISSION_VIEW = Commands.LEVEL_GAMEMASTERS;
-    private static final PermissionCheck PERMISSION_EDIT = Commands.LEVEL_OWNERS;
+    private static final PermissionCheck PERMISSION_VIEW = CommandPermissionLevels.LEVEL_GAMEMASTERS;
+    private static final PermissionCheck PERMISSION_EDIT = CommandPermissionLevels.LEVEL_OWNERS;
 
     public static MinecraftServer server;
 
