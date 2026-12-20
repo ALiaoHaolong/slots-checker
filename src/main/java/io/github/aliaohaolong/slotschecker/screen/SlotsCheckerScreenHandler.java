@@ -99,7 +99,7 @@ public class SlotsCheckerScreenHandler extends GenericContainerScreenHandler {
                             ServerPlayerEntity target = SlotsChecker.server.getPlayerManager().getPlayer(targetUUID);
                             // 如果被检查者离线，则禁止交互
                             if (target == null || target.isDisconnected())
-                                return false;
+                                return true;
                             // 若为编辑模式，且查看非 ender 槽位，且被检查者死亡，且未开启死亡不掉落，则暂停交互
                             return !readOnly && !slotType.equals("ender") && target.isDead() && !SlotsChecker.server.getSpawnWorld().getGameRules().getValue(GameRules.KEEP_INVENTORY);
                         }
