@@ -100,7 +100,7 @@ public class SlotsCheckerMenu extends ChestMenu {
                             ServerPlayer target = SlotsChecker.server.getPlayerList().getPlayer(targetUUID);
                             // 如果被检查者离线，则禁止交互
                             if (target == null || target.hasDisconnected())
-                                return false;
+                                return true;
                             // 若为编辑模式，且查看非 ender 槽位，且被检查者死亡，且未开启死亡不掉落，则暂停交互
                             return !readOnly && !slotType.equals("ender") && target.isDeadOrDying() && !SlotsChecker.server.getGameRules().get(GameRules.KEEP_INVENTORY);
                         }
