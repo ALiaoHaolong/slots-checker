@@ -7,7 +7,7 @@
 
 ## Branch Info
 
-This is the **v6** branch, containing the mod source code for Slots Checker supporting Minecraft 26.4.
+This is the **v6** branch, containing the mod source code for Slots Checker supporting Minecraft 26.4 ~ 26.4.1.
 
 For full documentation, changelogs, etc., please see:
 
