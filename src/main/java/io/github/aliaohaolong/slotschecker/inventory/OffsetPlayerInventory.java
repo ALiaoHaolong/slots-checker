@@ -16,6 +16,7 @@
 
 package io.github.aliaohaolong.slotschecker.inventory;
 
+import io.github.aliaohaolong.slotschecker.SlotType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
@@ -78,17 +79,15 @@ public class OffsetPlayerInventory implements Inventory, Nameable {
      * </ul>
      *
      * @param inventory {@link #inventory}
-     * @param maxSize {@link #maxSize}
-     * @param start {@link #start}
-     * @param end {@link #end}
+     * @param slotType {@link SlotType}
      */
-    public OffsetPlayerInventory(PlayerInventory inventory, int maxSize, int start, int end) {
+    public OffsetPlayerInventory(PlayerInventory inventory, SlotType slotType) {
         this.inventory = inventory;
-        this.maxSize = maxSize;
-        this.size = Math.abs(end - start);
-        this.isPositiveSequence = start < end;
-        this.start = start;
-        this.end = end;
+        this.maxSize = slotType.maxSize;
+        this.size = Math.abs(slotType.end - slotType.start);
+        this.isPositiveSequence = slotType.start < slotType.end;
+        this.start = slotType.start;
+        this.end = slotType.end;
 
         if (size <= 0)
             throw new IllegalArgumentException("Size must be greater than 0.");

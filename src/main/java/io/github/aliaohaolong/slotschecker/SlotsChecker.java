@@ -19,6 +19,8 @@ package io.github.aliaohaolong.slotschecker;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.aliaohaolong.slotschecker.inventory.OffsetPlayerInventory;
+import io.github.aliaohaolong.slotschecker.screen.SlotsCheckerScreenHandler;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -27,15 +29,12 @@ import net.minecraft.command.DefaultPermissions;
 import net.minecraft.command.EntitySelector;
 import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.command.permission.Permission;
-import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
-import io.github.aliaohaolong.slotschecker.inventory.OffsetPlayerInventory;
-import io.github.aliaohaolong.slotschecker.screen.SlotsCheckerScreenHandler;
 
 /**
  * <h3>SlotsChecker</h3>
@@ -59,11 +58,11 @@ public class SlotsChecker implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 CommandManager.literal(MOD_ID)
                         .requires(source -> source.getPermissions().hasPermission(PERMISSION_VIEW))
-                        .then(buildSubCommand("armor"))
-                        .then(buildSubCommand("ender"))
-                        .then(buildSubCommand("hotbar"))
-                        .then(buildSubCommand("inventory"))
-                        .then(buildSubCommand("offhand"))
+                        .then(buildSubCommand(SlotType.ARMOR))
+                        .then(buildSubCommand(SlotType.ENDER))
+                        .then(buildSubCommand(SlotType.HOTBAR))
+                        .then(buildSubCommand(SlotType.INVENTORY))
+                        .then(buildSubCommand(SlotType.OFFHAND))
         ));
 
         ServerPlayerEvents.AFTER_RESPAWN.register(((oldPlayer, newPlayer, alive) -> {
@@ -81,44 +80,32 @@ public class SlotsChecker implements ModInitializer {
         }));
     }
 
-    private static ArgumentBuilder<ServerCommandSource, ?> buildSubCommand(String slotType) {
-        return CommandManager.literal(slotType)
+    private static ArgumentBuilder<ServerCommandSource, ?> buildSubCommand(SlotType slotType) {
+        return CommandManager.literal(slotType.commandName)
                 .then(CommandManager.argument("player", EntityArgumentType.player())
-                        .executes(context -> execute(context, slotType, true))
+                        .executes(context -> execute(context, slotType, AccessMode.VIEW))
                         .then(CommandManager.literal("view")
-                                .executes(context -> execute(context, slotType, true))
+                                .executes(context -> execute(context, slotType, AccessMode.VIEW))
                         )
                         .then(CommandManager.literal("edit")
                                 .requires(source -> source.getPermissions().hasPermission(PERMISSION_EDIT))
-                                .executes(context -> execute(context, slotType, false))
+                                .executes(context -> execute(context, slotType, AccessMode.EDIT))
                         )
                 );
     }
 
-    private static int execute(CommandContext<ServerCommandSource> context, String slotType, boolean readOnly) throws CommandSyntaxException {
+    private static int execute(CommandContext<ServerCommandSource> context, SlotType slotType, AccessMode accessMode) throws CommandSyntaxException {
         ServerPlayerEntity source = context.getSource().getPlayerOrThrow();
         ServerPlayerEntity target = context.getArgument("player", EntitySelector.class).getPlayer(context.getSource());
 
         switch (slotType) {
-            case "armor" -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(ScreenHandlerType.GENERIC_9X1, syncId, inv, new OffsetPlayerInventory(target.getInventory(), 9, 40, 36), 1, target.getUuid(), slotType, readOnly),
-                    Text.translatable(readOnly ? "container.slots-checker.armor.view" : "container.slots-checker.armor.edit", target.getName())
+            case ARMOR, HOTBAR, INVENTORY, OFFHAND -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(slotType, syncId, inv, new OffsetPlayerInventory(target.getInventory(), slotType), target.getUuid(), accessMode),
+                    Text.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
             ));
-            case "ender" -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(ScreenHandlerType.GENERIC_9X3, syncId, inv, target.getEnderChestInventory(), 3, target.getUuid(), slotType, readOnly),
-                    Text.translatable(readOnly ? "container.slots-checker.ender.view" : "container.slots-checker.ender.edit", target.getName())
-            ));
-            case "hotbar" -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(ScreenHandlerType.GENERIC_9X1, syncId, inv, new OffsetPlayerInventory(target.getInventory(), 9, 0, 9), 1, target.getUuid(), slotType, readOnly),
-                    Text.translatable(readOnly ? "container.slots-checker.hotbar.view" : "container.slots-checker.hotbar.edit", target.getName())
-            ));
-            case "inventory" -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(ScreenHandlerType.GENERIC_9X3, syncId, inv, new OffsetPlayerInventory(target.getInventory(), 27, 9, 36), 3, target.getUuid(), slotType, readOnly),
-                    Text.translatable(readOnly ? "container.slots-checker.inventory.view" : "container.slots-checker.inventory.edit", target.getName())
-            ));
-            case "offhand" -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(ScreenHandlerType.GENERIC_9X1, syncId, inv, new OffsetPlayerInventory(target.getInventory(), 9, 40, 41), 1, target.getUuid(), slotType, readOnly),
-                    Text.translatable(readOnly ? "container.slots-checker.offhand.view" : "container.slots-checker.offhand.edit", target.getName())
+            case ENDER -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(slotType, syncId, inv, target.getEnderChestInventory(), target.getUuid(), accessMode),
+                    Text.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
             ));
         }
 
