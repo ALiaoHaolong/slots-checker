@@ -16,13 +16,14 @@
 
 package io.github.aliaohaolong.slotschecker.screen;
 
+import io.github.aliaohaolong.slotschecker.AccessMode;
+import io.github.aliaohaolong.slotschecker.SlotType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.ScreenHandlerType;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.GameRules;
@@ -41,29 +42,28 @@ public class SlotsCheckerScreenHandler extends GenericContainerScreenHandler {
     private final UUID targetUUID;
 
     /**
-     * @param type 界面类型
+     * @param slotType 槽位类型
      * @param syncId 同步 ID
      * @param playerInventory 检查者的背包
      * @param inventory 被检查的 Inventory
-     * @param rows 用于展示被检查的 Inventory 的行数（一行 9 个槽位）
      * @param targetUUID 被检查者的 UUID
-     * @param readOnly 是否为只读模式
+     * @param accessMode 访问模式
      */
-    public SlotsCheckerScreenHandler(ScreenHandlerType<?> type, int syncId, PlayerInventory playerInventory, Inventory inventory, int rows, UUID targetUUID, String slotType, boolean readOnly) {
-        super(type, syncId, playerInventory, inventory, rows);
+    public SlotsCheckerScreenHandler(SlotType slotType, int syncId, PlayerInventory playerInventory, Inventory inventory, UUID targetUUID, AccessMode accessMode) {
+        super(slotType.type, syncId, playerInventory, inventory, slotType.rows);
         this.targetUUID = targetUUID;
 
         // 计算可以交互的槽位数
         int size;
         // 查看模式下，所有被检查槽位都禁止交互（除创造模式的中间复制操作）
-        if (readOnly)
+        if (accessMode == AccessMode.VIEW)
             size = 0;
         // 编辑模式下，如果使用了 OffsetPlayerInventory，则使用实际可用的槽位数
         else if (inventory instanceof OffsetPlayerInventory offsetPlayerInventory)
             size = offsetPlayerInventory.getSize();
         // 编辑模式下，如果未使用槽位偏移，则所有槽位都可交互
         else
-            size = rows * 9;
+            size = slotType.rows * 9;
 
         // 重新初始化 Slots
         this.slots.clear(); // 唯一的槽位数据
@@ -101,7 +101,7 @@ public class SlotsCheckerScreenHandler extends GenericContainerScreenHandler {
                             if (target == null || target.isDisconnected())
                                 return true;
                             // 若为编辑模式，且查看非 ender 槽位，且被检查者死亡，且未开启死亡不掉落，则暂停交互
-                            return !readOnly && !slotType.equals("ender") && target.isDead() && !SlotsChecker.server.getGameRules().getBoolean(GameRules.KEEP_INVENTORY);
+                            return accessMode == AccessMode.EDIT && slotType != SlotType.ENDER && target.isDead() && !SlotsChecker.server.getGameRules().getBoolean(GameRules.KEEP_INVENTORY);
                         }
                     });
                 } else {
