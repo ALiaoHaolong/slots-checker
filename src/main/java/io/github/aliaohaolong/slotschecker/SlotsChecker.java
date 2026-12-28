@@ -19,7 +19,7 @@ package io.github.aliaohaolong.slotschecker;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import io.github.aliaohaolong.slotschecker.inventory.OffsetPlayerInventory;
+import io.github.aliaohaolong.slotschecker.inventory.MappedInventory;
 import io.github.aliaohaolong.slotschecker.screen.SlotsCheckerScreenHandler;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v1.CommandRegistrationCallback;
@@ -64,17 +64,16 @@ public class SlotsChecker implements ModInitializer {
         ));
 
         ServerPlayerEvents.AFTER_RESPAWN.register(((oldPlayer, newPlayer, alive) -> {
-            // 遍历玩家，判断有没有玩家正在观察当前玩家
-            server.getPlayerManager().getPlayerList().forEach(serverPlayerEntity -> {
-                // 如果该玩家是观察者
+            // 遍历玩家
+            for (ServerPlayerEntity serverPlayerEntity : server.getPlayerManager().getPlayerList())
+                // 如果 serverPlayerEntity 是观察者
                 if (serverPlayerEntity.currentScreenHandler instanceof SlotsCheckerScreenHandler slotsCheckerScreenHandler)
-                    // 如果该玩家观察的对象是当前重生的玩家
+                    // 如果 serverPlayerEntity 观察的对象是当前重生的玩家
                     if (slotsCheckerScreenHandler.getTargetUUID().equals(newPlayer.getUuid()))
-                        // 如果正在观察的是 OffsetPlayerInventory，即 armor、hotbar、inventory 或 offhand 槽位
-                        if (slotsCheckerScreenHandler.getInventory() instanceof OffsetPlayerInventory offsetPlayerInventory)
+                        // 如果正在观察的是非 ender 槽位
+                        if (slotsCheckerScreenHandler.getInventory() instanceof MappedInventory mappedInventory && mappedInventory.getSlotType() != SlotType.ENDER)
                             // 更新 inventory 绑定（重生时，旧玩家实体被丢弃，需要换绑至新玩家实体）
-                            offsetPlayerInventory.setInventory(newPlayer.getInventory());
-            });
+                            mappedInventory.setInventory(newPlayer.getInventory());
         }));
     }
 
@@ -98,11 +97,11 @@ public class SlotsChecker implements ModInitializer {
 
         switch (slotType) {
             case ARMOR, HOTBAR, INVENTORY, OFFHAND -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(slotType, syncId, inv, new OffsetPlayerInventory(target.getInventory(), slotType), target.getUuid(), accessMode),
+                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(slotType, syncId, inv, new MappedInventory(target.getInventory(), slotType), target.getUuid(), accessMode),
                     new TranslatableText("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getEntityName())
             ));
             case ENDER -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(slotType, syncId, inv, target.getEnderChestInventory(), target.getUuid(), accessMode),
+                    (syncId, inv, player) -> new SlotsCheckerScreenHandler(slotType, syncId, inv, new MappedInventory(target.getEnderChestInventory(), slotType), target.getUuid(), accessMode),
                     new TranslatableText("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getEntityName())
             ));
         }
