@@ -18,6 +18,8 @@ package io.github.aliaohaolong.slotschecker.screen;
 
 import io.github.aliaohaolong.slotschecker.AccessMode;
 import io.github.aliaohaolong.slotschecker.SlotType;
+import io.github.aliaohaolong.slotschecker.SlotsChecker;
+import io.github.aliaohaolong.slotschecker.inventory.MappedInventory;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
@@ -27,8 +29,6 @@ import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.GameRules;
-import io.github.aliaohaolong.slotschecker.SlotsChecker;
-import io.github.aliaohaolong.slotschecker.inventory.MappedInventory;
 
 import java.util.UUID;
 
@@ -94,6 +94,13 @@ public class SlotsCheckerScreenHandler extends GenericContainerScreenHandler {
                             return !pauseInteraction();
                         }
 
+                        @Override
+                        public void markDirty() {
+                            if (accessMode == AccessMode.VIEW)
+                                return;
+                            super.markDirty();
+                        }
+
                         private boolean pauseInteraction() {
                             // 从 MinecraftServer 中获取被检查者
                             ServerPlayerEntity target = SlotsChecker.server.getPlayerManager().getPlayer(targetUUID);
@@ -115,6 +122,10 @@ public class SlotsCheckerScreenHandler extends GenericContainerScreenHandler {
                         @Override
                         public boolean canTakeItems(PlayerEntity playerEntity) {
                             return false; // 禁止取出
+                        }
+
+                        @Override
+                        public void markDirty() {
                         }
                     });
                 }
