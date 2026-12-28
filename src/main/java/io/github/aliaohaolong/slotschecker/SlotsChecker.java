@@ -19,7 +19,7 @@ package io.github.aliaohaolong.slotschecker;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import io.github.aliaohaolong.slotschecker.inventory.OffsetInventory;
+import io.github.aliaohaolong.slotschecker.container.MappedContainer;
 import io.github.aliaohaolong.slotschecker.screen.SlotsCheckerMenu;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -66,17 +66,16 @@ public class SlotsChecker implements ModInitializer {
         ));
 
         ServerPlayerEvents.AFTER_RESPAWN.register(((oldPlayer, newPlayer, alive) -> {
-            // 遍历玩家，判断有没有玩家正在观察当前玩家
-            server.getPlayerList().getPlayers().forEach(serverPlayer -> {
-                // 如果该玩家是观察者
+            // 遍历玩家
+            for (ServerPlayer serverPlayer : server.getPlayerList().getPlayers())
+                // 如果 serverPlayer 是观察者
                 if (serverPlayer.containerMenu instanceof SlotsCheckerMenu slotsCheckerMenu)
-                    // 如果该玩家观察的对象是当前重生的玩家
+                    // 如果 serverPlayer 观察的对象是当前重生的玩家
                     if (slotsCheckerMenu.getTargetUUID().equals(newPlayer.getUUID()))
-                        // 如果正在观察的是 OffsetInventory，即 armor、hotbar、inventory 或 offhand 槽位
-                        if (slotsCheckerMenu.getContainer() instanceof OffsetInventory offsetInventory)
+                        // 如果正在观察的是非 ender 槽位
+                        if (slotsCheckerMenu.getContainer() instanceof MappedContainer mappedContainer && mappedContainer.getSlotType() != SlotType.ENDER)
                             // 更新 inventory 绑定（重生时，旧玩家实体被丢弃，需要换绑至新玩家实体）
-                            offsetInventory.setInventory(newPlayer.getInventory());
-            });
+                            mappedContainer.setContainer(newPlayer.getInventory());
         }));
     }
 
@@ -100,11 +99,11 @@ public class SlotsChecker implements ModInitializer {
 
         switch (slotType) {
             case ARMOR, HOTBAR, INVENTORY, OFFHAND -> source.openMenu(new SimpleMenuProvider(
-                    (syncId, inv, player) -> new SlotsCheckerMenu(slotType, syncId, inv, new OffsetInventory(target.getInventory(), slotType), target.getUUID(), accessMode),
+                    (syncId, inv, player) -> new SlotsCheckerMenu(slotType, syncId, inv, new MappedContainer(target.getInventory(), slotType), target.getUUID(), accessMode),
                     Component.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
             ));
             case ENDER -> source.openMenu(new SimpleMenuProvider(
-                    (syncId, inv, player) -> new SlotsCheckerMenu(slotType, syncId, inv, target.getEnderChestInventory(), target.getUUID(), accessMode),
+                    (syncId, inv, player) -> new SlotsCheckerMenu(slotType, syncId, inv, new MappedContainer(target.getEnderChestInventory(), slotType), target.getUUID(), accessMode),
                     Component.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
             ));
         }
