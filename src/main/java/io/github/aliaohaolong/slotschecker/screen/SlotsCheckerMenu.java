@@ -18,6 +18,8 @@ package io.github.aliaohaolong.slotschecker.screen;
 
 import io.github.aliaohaolong.slotschecker.AccessMode;
 import io.github.aliaohaolong.slotschecker.SlotType;
+import io.github.aliaohaolong.slotschecker.SlotsChecker;
+import io.github.aliaohaolong.slotschecker.container.MappedContainer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
@@ -28,8 +30,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.gamerules.GameRules;
 import org.jspecify.annotations.NonNull;
-import io.github.aliaohaolong.slotschecker.SlotsChecker;
-import io.github.aliaohaolong.slotschecker.container.MappedContainer;
 
 import java.util.UUID;
 
@@ -95,6 +95,13 @@ public class SlotsCheckerMenu extends ChestMenu {
                             return !pauseInteraction();
                         }
 
+                        @Override
+                        public void setChanged() {
+                            if (accessMode == AccessMode.VIEW)
+                                return;
+                            super.setChanged();
+                        }
+
                         private boolean pauseInteraction() {
                             // 从 MinecraftServer 中获取被检查者
                             ServerPlayer target = SlotsChecker.server.getPlayerList().getPlayer(targetUUID);
@@ -116,6 +123,10 @@ public class SlotsCheckerMenu extends ChestMenu {
                         @Override
                         public boolean mayPickup(final @NonNull Player playerEntity) {
                             return false; // 禁止取出
+                        }
+
+                        @Override
+                        public void setChanged() {
                         }
                     });
                 }
