@@ -14,13 +14,10 @@
  * limitations under the License.
  */
 
-package io.github.aliaohaolong.slotschecker.inventory;
+package io.github.aliaohaolong.slotschecker.container;
 
 import io.github.aliaohaolong.slotschecker.SlotType;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
-import net.minecraft.world.Nameable;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,17 +26,22 @@ import org.jspecify.annotations.NonNull;
 import java.util.stream.IntStream;
 
 /**
- * <h3>OffsetInventory</h3>
+ * <h3>MappedContainer</h3>
  *
- * <p>将 Inventory 的指定范围的槽位映射到 OffsetInventory 的槽位。</p>
+ * <p>将 Container 的指定范围的槽位映射到 MappedContainer 的槽位。</p>
  */
 @SuppressWarnings("unused")
-public class OffsetInventory implements Container, Nameable {
+public class MappedContainer implements Container {
 
     /**
-     * 被映射的 Inventory
+     * 被映射的 Container
      */
-    private Inventory inventory;
+    private Container container;
+
+    /**
+     * 槽位类型
+     */
+    private final SlotType slotType;
 
     /**
      * 此界面的最大槽位数（实际使用时，受 ChestMenu 影响，该值总为 9 的倍数）
@@ -57,12 +59,12 @@ public class OffsetInventory implements Container, Nameable {
     private final boolean isPositiveSequence;
 
     /**
-     * 被映射的 Inventory 的起始槽位索引
+     * 被映射的 Container 的起始槽位索引
      */
     private final int start;
 
     /**
-     * 被映射的 Inventory 的结束槽位索引
+     * 被映射的 Container 的结束槽位索引
      */
     private final int end;
 
@@ -75,15 +77,16 @@ public class OffsetInventory implements Container, Nameable {
      *
      * <p>示例：</p>
      * <ul>
-     *     <li>当 maxSize = 27, start = 9, end = 36 时，thisInventory 的 [0,27) 对应 [9,36)</li>
-     *     <li>当 maxSize = 9, start = 40, end = 36 时，thisInventory 的 [0,4) 对应 [36,40)</li>
+     *     <li>当 maxSize = 27, start = 9, end = 36 时，this 的 [0,27) 对应 container 的 [9,36)</li>
+     *     <li>当 maxSize = 9, start = 40, end = 36 时，this 的 [0,4) 对应 container 的 [36,40)</li>
      * </ul>
      *
-     * @param inventory {@link #inventory}
+     * @param container {@link #container}
      * @param slotType {@link SlotType}
      */
-    public OffsetInventory(Inventory inventory, SlotType slotType) {
-        this.inventory = inventory;
+    public MappedContainer(Container container, SlotType slotType) {
+        this.container = container;
+        this.slotType = slotType;
         this.maxSize = slotType.maxSize;
         this.size = Math.abs(slotType.end - slotType.start);
         this.isPositiveSequence = slotType.start < slotType.end;
@@ -111,7 +114,7 @@ public class OffsetInventory implements Container, Nameable {
      */
     @Override
     public boolean isEmpty() {
-        return getForeachStream().allMatch(i -> inventory.getItem(i).isEmpty());
+        return getForeachStream().allMatch(i -> container.getItem(i).isEmpty());
     }
 
     /**
@@ -123,7 +126,7 @@ public class OffsetInventory implements Container, Nameable {
     public @NonNull ItemStack getItem(int slot) {
         if (slot >= size)
             return new ItemStack(Items.BARRIER);
-        return inventory.getItem(getOffsetSlotIndex(slot));
+        return container.getItem(getOffsetSlotIndex(slot));
     }
 
     /**
@@ -136,7 +139,7 @@ public class OffsetInventory implements Container, Nameable {
     public @NonNull ItemStack removeItem(int slot, int count) {
         if (slot >= size)
             return ItemStack.EMPTY;
-        return inventory.removeItem(getOffsetSlotIndex(slot), count);
+        return container.removeItem(getOffsetSlotIndex(slot), count);
     }
 
     /**
@@ -148,7 +151,7 @@ public class OffsetInventory implements Container, Nameable {
     public @NonNull ItemStack removeItemNoUpdate(int slot) {
         if (slot >= size)
             return ItemStack.EMPTY;
-        return inventory.removeItemNoUpdate(getOffsetSlotIndex(slot));
+        return container.removeItemNoUpdate(getOffsetSlotIndex(slot));
     }
 
     /**
@@ -160,22 +163,22 @@ public class OffsetInventory implements Container, Nameable {
     public void setItem(int slot, @NonNull ItemStack itemStack) {
         if (slot >= size)
             return;
-        inventory.setItem(getOffsetSlotIndex(slot), itemStack);
+        container.setItem(getOffsetSlotIndex(slot), itemStack);
     }
 
     @Override
     public void setChanged() {
-        inventory.setChanged();
+        container.setChanged();
     }
 
     /**
-     * 判断玩家是否可以访问这个 Inventory
+     * 判断玩家是否可以访问这个 Container
      * @param player 玩家
-     * @return 玩家是否可以访问这个 Inventory
+     * @return 玩家是否可以访问这个 Container
      */
     @Override
     public boolean stillValid(@NonNull Player player) {
-        return inventory.stillValid(player);
+        return container.stillValid(player);
     }
 
     /**
@@ -183,20 +186,15 @@ public class OffsetInventory implements Container, Nameable {
      */
     @Override
     public void clearContent() {
-        getForeachStream().forEach(i -> inventory.setItem(i, ItemStack.EMPTY));
+        getForeachStream().forEach(i -> container.setItem(i, ItemStack.EMPTY));
     }
 
-    /**
-     * 获取库存名称
-     * @return 库存名称
-     */
-    @Override
-    public @NonNull Component getName() {
-        return inventory.getName();
+    public void setContainer(Container container) {
+        this.container = container;
     }
 
-    public void setInventory(Inventory inventory) {
-        this.inventory = inventory;
+    public SlotType getSlotType() {
+        return slotType;
     }
 
     public int getMaxSize() {
@@ -208,17 +206,17 @@ public class OffsetInventory implements Container, Nameable {
     }
 
     /**
-     * 获取一个 IntStream，包含所有受此界面影响的 Inventory 的原始槽位索引
-     * @return 受此界面影响的 Inventory 的原始槽位索引的 IntStream
+     * 获取一个 IntStream，包含所有受此界面影响的 Container 的原始槽位索引
+     * @return 受此界面影响的 Container 的原始槽位索引的 IntStream
      */
     private IntStream getForeachStream() {
         return IntStream.range(isPositiveSequence ? start : end, isPositiveSequence ? end : start);
     }
 
     /**
-     * 根据界面槽位索引获取 Inventory 的原始槽位索引
+     * 根据界面槽位索引获取 Container 的原始槽位索引
      * @param slot 界面槽位索引
-     * @return Inventory 的原始槽位索引
+     * @return Container 的原始槽位索引
      */
     private int getOffsetSlotIndex(int slot) {
         return isPositiveSequence ? slot + start : start - slot - 1;

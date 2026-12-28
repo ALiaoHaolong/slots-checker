@@ -29,7 +29,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.gamerules.GameRules;
 import org.jspecify.annotations.NonNull;
 import io.github.aliaohaolong.slotschecker.SlotsChecker;
-import io.github.aliaohaolong.slotschecker.inventory.OffsetInventory;
+import io.github.aliaohaolong.slotschecker.container.MappedContainer;
 
 import java.util.UUID;
 
@@ -59,9 +59,9 @@ public class SlotsCheckerMenu extends ChestMenu {
         // 查看模式下，所有被检查槽位都禁止交互（除创造模式的中间复制操作）
         if (accessMode == AccessMode.VIEW)
             size = 0;
-        // 编辑模式下，如果使用了 OffsetPlayerInventory，则使用实际可用的槽位数
-        else if (container instanceof OffsetInventory offsetPlayerInventory)
-            size = offsetPlayerInventory.getSize();
+        // 编辑模式下，如果使用了 MappedContainer，则使用实际可用的槽位数
+        else if (container instanceof MappedContainer mappedContainer)
+            size = mappedContainer.getSize();
         // 编辑模式下，如果未使用槽位偏移，则所有槽位都可交互
         else
             size = slotType.rows * 9;
