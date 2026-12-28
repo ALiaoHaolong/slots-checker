@@ -16,12 +16,13 @@
 
 package io.github.aliaohaolong.slotschecker.screen;
 
+import io.github.aliaohaolong.slotschecker.AccessMode;
+import io.github.aliaohaolong.slotschecker.SlotType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -42,29 +43,28 @@ public class SlotsCheckerMenu extends ChestMenu {
     private final UUID targetUUID;
 
     /**
-     * @param type 界面类型
+     * @param slotType 槽位类型
      * @param syncId 同步 ID
      * @param inventory 检查者的背包
      * @param container 被检查的 container
-     * @param rows 用于展示被检查的 container 的行数（一行 9 个槽位）
      * @param targetUUID 被检查者的 UUID
-     * @param readOnly 是否为只读模式
+     * @param accessMode 访问模式
      */
-    public SlotsCheckerMenu(MenuType<?> type, int syncId, Inventory inventory, Container container, int rows, UUID targetUUID, String slotType, boolean readOnly) {
-        super(type, syncId, inventory, container, rows);
+    public SlotsCheckerMenu(SlotType slotType, int syncId, Inventory inventory, Container container, UUID targetUUID, AccessMode accessMode) {
+        super(slotType.type, syncId, inventory, container, slotType.rows);
         this.targetUUID = targetUUID;
 
         // 计算可以交互的槽位数
         int size;
         // 查看模式下，所有被检查槽位都禁止交互（除创造模式的中间复制操作）
-        if (readOnly)
+        if (accessMode == AccessMode.VIEW)
             size = 0;
         // 编辑模式下，如果使用了 OffsetPlayerInventory，则使用实际可用的槽位数
         else if (container instanceof OffsetInventory offsetPlayerInventory)
             size = offsetPlayerInventory.getSize();
         // 编辑模式下，如果未使用槽位偏移，则所有槽位都可交互
         else
-            size = rows * 9;
+            size = slotType.rows * 9;
 
         // 重新初始化 Slots
         this.slots.clear(); // 唯一的槽位数据
@@ -102,7 +102,7 @@ public class SlotsCheckerMenu extends ChestMenu {
                             if (target == null || target.hasDisconnected())
                                 return true;
                             // 若为编辑模式，且查看非 ender 槽位，且被检查者死亡，且未开启死亡不掉落，则暂停交互
-                            return !readOnly && !slotType.equals("ender") && target.isDeadOrDying() && !SlotsChecker.server.getGameRules().get(GameRules.KEEP_INVENTORY);
+                            return accessMode == AccessMode.EDIT && slotType != SlotType.ENDER && target.isDeadOrDying() && !SlotsChecker.server.getGameRules().get(GameRules.KEEP_INVENTORY);
                         }
                     });
                 } else {

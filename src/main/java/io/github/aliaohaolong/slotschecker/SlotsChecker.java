@@ -19,6 +19,8 @@ package io.github.aliaohaolong.slotschecker;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.aliaohaolong.slotschecker.inventory.OffsetInventory;
+import io.github.aliaohaolong.slotschecker.screen.SlotsCheckerMenu;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -33,9 +35,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.inventory.MenuType;
-import io.github.aliaohaolong.slotschecker.inventory.OffsetInventory;
-import io.github.aliaohaolong.slotschecker.screen.SlotsCheckerMenu;
 
 /**
  * <h3>SlotsChecker</h3>
@@ -60,11 +59,11 @@ public class SlotsChecker implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
                 Commands.literal(MOD_ID)
                         .requires(Commands.hasPermission(PERMISSION_VIEW))
-                        .then(buildSubCommand("armor"))
-                        .then(buildSubCommand("ender"))
-                        .then(buildSubCommand("hotbar"))
-                        .then(buildSubCommand("inventory"))
-                        .then(buildSubCommand("offhand"))
+                        .then(buildSubCommand(SlotType.ARMOR))
+                        .then(buildSubCommand(SlotType.ENDER))
+                        .then(buildSubCommand(SlotType.HOTBAR))
+                        .then(buildSubCommand(SlotType.INVENTORY))
+                        .then(buildSubCommand(SlotType.OFFHAND))
         ));
 
         ServerPlayerEvents.AFTER_RESPAWN.register(((oldPlayer, newPlayer, alive) -> {
@@ -82,44 +81,32 @@ public class SlotsChecker implements ModInitializer {
         }));
     }
 
-    private static ArgumentBuilder<CommandSourceStack, ?> buildSubCommand(String slotType) {
-        return Commands.literal(slotType)
+    private static ArgumentBuilder<CommandSourceStack, ?> buildSubCommand(SlotType slotType) {
+        return Commands.literal(slotType.commandName)
                 .then(Commands.argument("player", EntityArgument.player())
-                        .executes(context -> execute(context, slotType, true))
+                        .executes(context -> execute(context, slotType, AccessMode.VIEW))
                         .then(Commands.literal("view")
-                                .executes(context -> execute(context, slotType, true))
+                                .executes(context -> execute(context, slotType, AccessMode.VIEW))
                         )
                         .then(Commands.literal("edit")
                                 .requires(Commands.hasPermission(PERMISSION_EDIT))
-                                .executes(context -> execute(context, slotType, false))
+                                .executes(context -> execute(context, slotType, AccessMode.EDIT))
                         )
                 );
     }
 
-    private static int execute(CommandContext<CommandSourceStack> context, String slotType, boolean readOnly) throws CommandSyntaxException {
+    private static int execute(CommandContext<CommandSourceStack> context, SlotType slotType, AccessMode accessMode) throws CommandSyntaxException {
         ServerPlayer source = context.getSource().getPlayerOrException();
         ServerPlayer target = context.getArgument("player", EntitySelector.class).findSinglePlayer(context.getSource());
 
         switch (slotType) {
-            case "armor" -> source.openMenu(new SimpleMenuProvider(
-                    (syncId, inv, player) -> new SlotsCheckerMenu(MenuType.GENERIC_9x1, syncId, inv, new OffsetInventory(target.getInventory(), 9, 40, 36), 1, target.getUUID(), slotType, readOnly),
-                    Component.translatable(readOnly ? "container.slots-checker.armor.view" : "container.slots-checker.armor.edit", target.getName())
+            case ARMOR, HOTBAR, INVENTORY, OFFHAND -> source.openMenu(new SimpleMenuProvider(
+                    (syncId, inv, player) -> new SlotsCheckerMenu(slotType, syncId, inv, new OffsetInventory(target.getInventory(), slotType), target.getUUID(), accessMode),
+                    Component.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
             ));
-            case "ender" -> source.openMenu(new SimpleMenuProvider(
-                    (syncId, inv, player) -> new SlotsCheckerMenu(MenuType.GENERIC_9x3, syncId, inv, target.getEnderChestInventory(), 3, target.getUUID(), slotType, readOnly),
-                    Component.translatable(readOnly ? "container.slots-checker.ender.view" : "container.slots-checker.ender.edit", target.getName())
-            ));
-            case "hotbar" -> source.openMenu(new SimpleMenuProvider(
-                    (syncId, inv, player) -> new SlotsCheckerMenu(MenuType.GENERIC_9x1, syncId, inv, new OffsetInventory(target.getInventory(), 9, 0, 9), 1, target.getUUID(), slotType, readOnly),
-                    Component.translatable(readOnly ? "container.slots-checker.hotbar.view" : "container.slots-checker.hotbar.edit", target.getName())
-            ));
-            case "inventory" -> source.openMenu(new SimpleMenuProvider(
-                    (syncId, inv, player) -> new SlotsCheckerMenu(MenuType.GENERIC_9x3, syncId, inv, new OffsetInventory(target.getInventory(), 27, 9, 36), 3, target.getUUID(), slotType, readOnly),
-                    Component.translatable(readOnly ? "container.slots-checker.inventory.view" : "container.slots-checker.inventory.edit", target.getName())
-            ));
-            case "offhand" -> source.openMenu(new SimpleMenuProvider(
-                    (syncId, inv, player) -> new SlotsCheckerMenu(MenuType.GENERIC_9x1, syncId, inv, new OffsetInventory(target.getInventory(), 9, 40, 41), 1, target.getUUID(), slotType, readOnly),
-                    Component.translatable(readOnly ? "container.slots-checker.offhand.view" : "container.slots-checker.offhand.edit", target.getName())
+            case ENDER -> source.openMenu(new SimpleMenuProvider(
+                    (syncId, inv, player) -> new SlotsCheckerMenu(slotType, syncId, inv, target.getEnderChestInventory(), target.getUUID(), accessMode),
+                    Component.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
             ));
         }
 
