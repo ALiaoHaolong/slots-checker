@@ -65,7 +65,7 @@ public class SlotsChecker implements ModInitializer {
                         .then(buildSubCommand(SlotType.OFFHAND))
         ));
 
-        ServerPlayerEvents.AFTER_RESPAWN.register(((oldPlayer, newPlayer, alive) -> {
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             // 遍历玩家
             for (ServerPlayerEntity serverPlayerEntity : server.getPlayerManager().getPlayerList())
                 // 如果 serverPlayerEntity 是观察者
@@ -76,11 +76,11 @@ public class SlotsChecker implements ModInitializer {
                         if (slotsCheckerScreenHandler.getInventory() instanceof MappedInventory mappedInventory && mappedInventory.getSlotType() != SlotType.ENDER)
                             // 更新 inventory 绑定（重生时，旧玩家实体被丢弃，需要换绑至新玩家实体）
                             mappedInventory.setInventory(newPlayer.getInventory());
-        }));
+        });
     }
 
     private static ArgumentBuilder<ServerCommandSource, ?> buildSubCommand(SlotType slotType) {
-        return CommandManager.literal(slotType.commandName)
+        return CommandManager.literal(slotType.name)
                 .then(CommandManager.argument("player", EntityArgumentType.player())
                         .executes(context -> execute(context, slotType, AccessMode.VIEW))
                         .then(CommandManager.literal("view")
@@ -100,11 +100,11 @@ public class SlotsChecker implements ModInitializer {
         switch (slotType) {
             case ARMOR, HOTBAR, INVENTORY, OFFHAND -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
                     (syncId, inv, player) -> new SlotsCheckerScreenHandler(slotType, syncId, inv, new MappedInventory(target.getInventory(), slotType), target.getUuid(), accessMode),
-                    Text.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
+                    Text.translatable("container.slots-checker." + slotType.name + "." + accessMode.name, target.getName())
             ));
             case ENDER -> source.openHandledScreen(new SimpleNamedScreenHandlerFactory(
                     (syncId, inv, player) -> new SlotsCheckerScreenHandler(slotType, syncId, inv, new MappedInventory(target.getEnderChestInventory(), slotType), target.getUuid(), accessMode),
-                    Text.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
+                    Text.translatable("container.slots-checker." + slotType.name + "." + accessMode.name, target.getName())
             ));
         }
 
