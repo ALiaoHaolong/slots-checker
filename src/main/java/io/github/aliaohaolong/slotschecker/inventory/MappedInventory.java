@@ -76,8 +76,8 @@ public class MappedInventory implements Inventory {
      *
      * <p>示例：</p>
      * <ul>
-     *     <li>当 maxSize = 27, start = 9, end = 36 时，this 的 [0,27) 对应 [9,36)</li>
-     *     <li>当 maxSize = 9, start = 40, end = 36 时，this 的 [0,4) 对应 [36,40)</li>
+     *     <li>当 maxSize = 27, start = 9, end = 36 时，this 的 [0,27) 对应 inventory 的 [9,36)</li>
+     *     <li>当 maxSize = 9, start = 40, end = 36 时，this 的 [0,4) 对应 inventory 的 [36,40)</li>
      * </ul>
      *
      * @param inventory {@link #inventory}

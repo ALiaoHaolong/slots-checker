@@ -21,10 +21,10 @@ public enum AccessMode {
     VIEW("view"),
     EDIT("edit");
 
-    public final String suffix;
+    public final String name;
 
-    AccessMode(String suffix) {
-        this.suffix = suffix;
+    AccessMode(String name) {
+        this.name = name;
     }
 
 }
