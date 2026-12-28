@@ -18,27 +18,29 @@ package io.github.aliaohaolong.slotschecker.inventory;
 
 import io.github.aliaohaolong.slotschecker.SlotType;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-import net.minecraft.util.Nameable;
 
 import java.util.stream.IntStream;
 
 /**
- * <h3>OffsetPlayerInventory</h3>
+ * <h3>MappedInventory</h3>
  *
- * <p>将 PlayerInventory 的指定范围的槽位映射到 OffsetPlayerInventory 的槽位。</p>
+ * <p>将 Inventory 的指定范围的槽位映射到 MappedInventory 的槽位。</p>
  */
 @SuppressWarnings("unused")
-public class OffsetPlayerInventory implements Inventory, Nameable {
+public class MappedInventory implements Inventory {
 
     /**
-     * 被映射的 PlayerInventory
+     * 被映射的 Inventory
      */
-    private PlayerInventory inventory;
+    private Inventory inventory;
+
+    /**
+     * 槽位类型
+     */
+    private final SlotType slotType;
 
     /**
      * 此界面的最大槽位数（实际使用时，受 GenericContainerScreenHandler 影响，该值总为 9 的倍数）
@@ -56,12 +58,12 @@ public class OffsetPlayerInventory implements Inventory, Nameable {
     private final boolean isPositiveSequence;
 
     /**
-     * 被映射的 PlayerInventory 的起始槽位索引
+     * 被映射的 Inventory 的起始槽位索引
      */
     private final int start;
 
     /**
-     * 被映射的 PlayerInventory 的结束槽位索引
+     * 被映射的 Inventory 的结束槽位索引
      */
     private final int end;
 
@@ -74,15 +76,16 @@ public class OffsetPlayerInventory implements Inventory, Nameable {
      *
      * <p>示例：</p>
      * <ul>
-     *     <li>当 maxSize = 27, start = 9, end = 36 时，thisInventory 的 [0,27) 对应 [9,36)</li>
-     *     <li>当 maxSize = 9, start = 40, end = 36 时，thisInventory 的 [0,4) 对应 [36,40)</li>
+     *     <li>当 maxSize = 27, start = 9, end = 36 时，this 的 [0,27) 对应 inventory 的 [9,36)</li>
+     *     <li>当 maxSize = 9, start = 40, end = 36 时，this 的 [0,4) 对应 inventory 的 [36,40)</li>
      * </ul>
      *
      * @param inventory {@link #inventory}
      * @param slotType {@link SlotType}
      */
-    public OffsetPlayerInventory(PlayerInventory inventory, SlotType slotType) {
+    public MappedInventory(Inventory inventory, SlotType slotType) {
         this.inventory = inventory;
+        this.slotType = slotType;
         this.maxSize = slotType.maxSize;
         this.size = Math.abs(slotType.end - slotType.start);
         this.isPositiveSequence = slotType.start < slotType.end;
@@ -185,17 +188,12 @@ public class OffsetPlayerInventory implements Inventory, Nameable {
         getForeachStream().forEach(i -> inventory.setStack(i, ItemStack.EMPTY));
     }
 
-    /**
-     * 获取库存名称
-     * @return 库存名称
-     */
-    @Override
-    public Text getName() {
-        return inventory.getName();
+    public void setInventory(Inventory inventory) {
+        this.inventory = inventory;
     }
 
-    public void setInventory(PlayerInventory inventory) {
-        this.inventory = inventory;
+    public SlotType getSlotType() {
+        return slotType;
     }
 
     public int getMaxSize() {
@@ -207,17 +205,17 @@ public class OffsetPlayerInventory implements Inventory, Nameable {
     }
 
     /**
-     * 获取一个 IntStream，包含所有受此界面影响的 PlayerInventory 的原始槽位索引
-     * @return 受此界面影响的 PlayerInventory 的原始槽位索引的 IntStream
+     * 获取一个 IntStream，包含所有受此界面影响的 Inventory 的原始槽位索引
+     * @return 受此界面影响的 Inventory 的原始槽位索引的 IntStream
      */
     private IntStream getForeachStream() {
         return IntStream.range(isPositiveSequence ? start : end, isPositiveSequence ? end : start);
     }
 
     /**
-     * 根据界面槽位索引获取 PlayerInventory 的原始槽位索引
+     * 根据界面槽位索引获取 Inventory 的原始槽位索引
      * @param slot 界面槽位索引
-     * @return PlayerInventory 的原始槽位索引
+     * @return Inventory 的原始槽位索引
      */
     private int getOffsetSlotIndex(int slot) {
         return isPositiveSequence ? slot + start : start - slot - 1;

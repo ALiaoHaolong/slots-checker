@@ -28,7 +28,7 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.rule.GameRules;
 import io.github.aliaohaolong.slotschecker.SlotsChecker;
-import io.github.aliaohaolong.slotschecker.inventory.OffsetPlayerInventory;
+import io.github.aliaohaolong.slotschecker.inventory.MappedInventory;
 
 import java.util.UUID;
 
@@ -58,9 +58,9 @@ public class SlotsCheckerScreenHandler extends GenericContainerScreenHandler {
         // 查看模式下，所有被检查槽位都禁止交互（除创造模式的中间复制操作）
         if (accessMode == AccessMode.VIEW)
             size = 0;
-        // 编辑模式下，如果使用了 OffsetPlayerInventory，则使用实际可用的槽位数
-        else if (inventory instanceof OffsetPlayerInventory offsetPlayerInventory)
-            size = offsetPlayerInventory.getSize();
+        // 编辑模式下，如果使用了 MappedInventory，则使用实际可用的槽位数
+        else if (inventory instanceof MappedInventory mappedInventory)
+            size = mappedInventory.getSize();
         // 编辑模式下，如果未使用槽位偏移，则所有槽位都可交互
         else
             size = slotType.rows * 9;
