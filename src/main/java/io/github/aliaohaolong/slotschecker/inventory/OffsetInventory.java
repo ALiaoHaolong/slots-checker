@@ -16,6 +16,7 @@
 
 package io.github.aliaohaolong.slotschecker.inventory;
 
+import io.github.aliaohaolong.slotschecker.SlotType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.Nameable;
@@ -28,7 +29,7 @@ import org.jspecify.annotations.NonNull;
 import java.util.stream.IntStream;
 
 /**
- * <h3>OffsetPlayerInventory</h3>
+ * <h3>OffsetInventory</h3>
  *
  * <p>将 Inventory 的指定范围的槽位映射到 OffsetInventory 的槽位。</p>
  */
@@ -79,17 +80,15 @@ public class OffsetInventory implements Container, Nameable {
      * </ul>
      *
      * @param inventory {@link #inventory}
-     * @param maxSize {@link #maxSize}
-     * @param start {@link #start}
-     * @param end {@link #end}
+     * @param slotType {@link SlotType}
      */
-    public OffsetInventory(Inventory inventory, int maxSize, int start, int end) {
+    public OffsetInventory(Inventory inventory, SlotType slotType) {
         this.inventory = inventory;
-        this.maxSize = maxSize;
-        this.size = Math.abs(end - start);
-        this.isPositiveSequence = start < end;
-        this.start = start;
-        this.end = end;
+        this.maxSize = slotType.maxSize;
+        this.size = Math.abs(slotType.end - slotType.start);
+        this.isPositiveSequence = slotType.start < slotType.end;
+        this.start = slotType.start;
+        this.end = slotType.end;
 
         if (size <= 0)
             throw new IllegalArgumentException("Size must be greater than 0.");
