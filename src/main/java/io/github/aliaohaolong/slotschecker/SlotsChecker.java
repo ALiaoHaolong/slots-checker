@@ -65,7 +65,7 @@ public class SlotsChecker implements ModInitializer {
                         .then(buildSubCommand(SlotType.OFFHAND))
         ));
 
-        ServerPlayerEvents.AFTER_RESPAWN.register(((oldPlayer, newPlayer, alive) -> {
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             // 遍历玩家
             for (ServerPlayer serverPlayer : server.getPlayerList().getPlayers())
                 // 如果 serverPlayer 是观察者
@@ -76,11 +76,11 @@ public class SlotsChecker implements ModInitializer {
                         if (slotsCheckerMenu.getContainer() instanceof MappedContainer mappedContainer && mappedContainer.getSlotType() != SlotType.ENDER)
                             // 更新 inventory 绑定（重生时，旧玩家实体被丢弃，需要换绑至新玩家实体）
                             mappedContainer.setContainer(newPlayer.getInventory());
-        }));
+        });
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> buildSubCommand(SlotType slotType) {
-        return Commands.literal(slotType.commandName)
+        return Commands.literal(slotType.name)
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(context -> execute(context, slotType, AccessMode.VIEW))
                         .then(Commands.literal("view")
@@ -100,11 +100,11 @@ public class SlotsChecker implements ModInitializer {
         switch (slotType) {
             case ARMOR, HOTBAR, INVENTORY, OFFHAND -> source.openMenu(new SimpleMenuProvider(
                     (syncId, inv, player) -> new SlotsCheckerMenu(slotType, syncId, inv, new MappedContainer(target.getInventory(), slotType), target.getUUID(), accessMode),
-                    Component.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
+                    Component.translatable("container.slots-checker." + slotType.name + "." + accessMode.name, target.getName())
             ));
             case ENDER -> source.openMenu(new SimpleMenuProvider(
                     (syncId, inv, player) -> new SlotsCheckerMenu(slotType, syncId, inv, new MappedContainer(target.getEnderChestInventory(), slotType), target.getUUID(), accessMode),
-                    Component.translatable("container.slots-checker." + slotType.commandName + "." + accessMode.suffix, target.getName())
+                    Component.translatable("container.slots-checker." + slotType.name + "." + accessMode.name, target.getName())
             ));
         }
 

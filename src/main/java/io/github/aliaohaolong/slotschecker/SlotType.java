@@ -32,15 +32,15 @@ public enum SlotType {
     public final int start;
     public final int end;
     public final int rows;
-    public final String commandName;
+    public final String name;
 
-    SlotType(MenuType<ChestMenu> type, int start, int end, String commandName) {
+    SlotType(MenuType<ChestMenu> type, int start, int end, String name) {
         this.type = type;
         this.maxSize = calculateMaxSize(type);
         this.start = start;
         this.end = end;
         this.rows = calculateRows(type);
-        this.commandName = commandName;
+        this.name = name;
     }
 
     private static int calculateMaxSize(MenuType<ChestMenu> menuType) {
